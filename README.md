@@ -20,18 +20,4 @@ This repository contains the assignments and presentations completed as part of 
   * Topic: *Chain of Thought Prompting*
   * [📕 Compiled Report](./Presentation/Report.pdf)
 
----
 
-## 🛠️ Local Compilation
-
-To compile the LaTeX files locally, run:
-
-```bash
-# Compile Assignment
-cd Assignment
-pdflatex main.tex && bibtex main && pdflatex main.tex
-
-# Compile Presentation
-cd Presentation/Presentation
-pdflatex main.tex && bibtex main && pdflatex main.tex
-```
