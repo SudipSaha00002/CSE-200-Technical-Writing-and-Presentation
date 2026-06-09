@@ -1,0 +1,711 @@
+% \documentclass{medstarbeamer}
+\documentclass{beamer}
+\usetheme{CambridgeUS}
+\usecolortheme{default}
+\usepackage{graphicx}
+\usepackage{tcolorbox}
+\usepackage{amsmath}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{hyperref}
+\definecolor{myblue}{RGB}{70,130,180}
+\definecolor{myred}{RGB}{220,20,60}
+
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\title{Chain of Thought Prompting }
+\author[Sudip, Dibbo
+]{Sudip Kumar Saha\\Dibbo Chowdhury}
+\institute[CSE, BUET]
+{
+  Department of Computer Science and Engineering\\
+  Bangladesh University of Engineering and Technology \\ 
+\medskip
+}
+\date{\today}
+
+\setbeamertemplate{title page}{
+\centering
+  \begin{centering}
+    \vspace*{0.5cm}
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+    \vspace*{0.3cm}
+    {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+    \vspace*{0.3cm}
+    {\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par}
+    \vspace*{0.3cm}
+    {\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}
+    \vspace*{0.3cm}
+    {\usebeamerfont{date}\usebeamercolor[fg]{date}\insertdate\par}
+    \vspace*{0.5cm}
+    % Add your image here
+    % \includegraphics[scale=.2]{CSE_BUET.png}} 
+    {\centering
+    \includegraphics[scale=.2]{CSE_BUET.png}\par% Replace with your image path}
+    }
+  \end{centering}
+}
+
+
+\AtBeginSection[]
+ {
+   \begin{frame}
+     \frametitle{Table of Contents}
+     \tableofcontents[currentsection]
+   \end{frame}
+ }
+ 
+\begin{document}
+% \maketitle
+\begin{frame}
+\titlepage 
+\end{frame}
+
+\begin{frame}
+\frametitle{Overview} 
+\tableofcontents 
+\end{frame}
+
+\section{Introduction }
+\begin{frame}
+\frametitle{Introduction: The Challenge}
+    % \begin{columns}
+    %     \column{0.5\textwidth}
+        \begin{tcolorbox}[colback=green!5,colframe=green!40!black]
+        \begin{itemize}
+            \item<1-> \textbf{Growing Complexity:} LLMs are becoming increasingly sophisticated
+        %     \item<2-> \textbf{Communication Gap:} How do we effectively communicate with these AI systems?
+        %     \item<3-> \textbf{Quality Correlation:} Prompt quality directly impacts response quality
+        \end{itemize}
+        \end{tcolorbox}
+        
+        % \column{0.5\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.7]
+            \begin{axis}[
+                xlabel=Task Complexity,
+                ylabel=Error Rate (\%),
+                legend pos=north west,
+                grid=major,
+                ymin=0,
+                ymax=100,
+                xmin=0,
+                xmax=10
+            ]
+                % Basic prompting error rate
+                \addplot[red,thick] coordinates {
+                    (0,10)
+                    (2,25)
+                    (4,45)
+                    (6,70)
+                    (8,85)
+                    (10,95)
+                };
+                
+                % Improved prompting error rate
+                \addplot[blue,thick] coordinates {
+                    (0,5)
+                    (2,10)
+                    (4,15)
+                    (6,25)
+                    (8,35)
+                    (10,45)
+                };
+                
+                \legend{Basic Prompting, Advanced Prompting}
+            \end{axis}
+        \end{tikzpicture}
+        \end{center}
+    % \end{columns}
+\end{frame}
+\begin{frame}{The Challenge}
+\begin{tcolorbox}[colback=green!5,colframe=green!40!black]
+\begin{itemize}
+    \item<1-> \textbf{Communication Gap:} How do we effectively communicate with these AI systems?
+\end{itemize}
+\end{tcolorbox}
+    \begin{center}
+        \begin{tikzpicture}[node distance=2cm]
+            % Define styles
+            \tikzstyle{block} = [rectangle, draw, fill=blue!20, 
+                text width=5em, text centered, rounded corners, minimum height=3em]
+            \tikzstyle{line} = [draw, -latex']
+            
+            % Place nodes
+            \node [block,draw,fill=green!25,text width=5em, text centered, rounded corners, minimum height=3em] (human) {Human};
+            
+            % \path [line] (human) -- (basic);
+            \node [block,draw,fill=yellow!30,text width=5em, text centered, rounded corners, minimum height=3em,right=of human]  (basic) {Basic Prompt};
+            
+            % \path [line] (basic) -- (llm);
+            \node [[block,draw,fill=red!25,text width=5em, text centered, rounded corners, minimum height=3em, right=of basic] (llm) {LLM};
+            
+            \node [block, below=1.5cm of basic] (noise) {Lost Context \& Meaning};
+            
+            % Draw paths
+            \path [line] (human) -- (basic);
+            \path [line] (basic) -- (llm);
+            \path [line] (basic) -- (noise);
+            
+            % Add explanatory text
+            \node [below=0.2cm of noise, text width=8em, text centered] 
+                {Information loss in basic prompting};
+        \end{tikzpicture}
+    \end{center}
+\end{frame} 
+
+
+\begin{frame}{The Challenge}
+
+\begin{tcolorbox}[colback=green!5, colframe=green!40!black, 
+    title={  Basic prompting often leads to:
+    }]  % Add title with author
+     \begin{itemize}
+        \item Inconsistent responses
+        \pause
+        \item Unreliable results
+        \pause
+        \item Loss of context
+        \end{itemize}
+    \end{tcolorbox}
+
+\end{frame}
+
+
+\section{The Basic Approach: Zero-Shot Prompting }
+
+
+\begin{frame}{Zero-Shot Performance Analysis}
+     \begin{center}
+        \begin{tikzpicture}[scale=0.9, transform shape]
+            % Define styles
+            \tikzstyle{human} = [rectangle, draw, fill=orange!20, 
+                text width=2.5cm, text centered, rounded corners, minimum height=2em]
+            \tikzstyle{llm} = [rectangle, draw, fill=blue!20, 
+                text width=2.5cm, text centered, rounded corners, minimum height=2em]
+            \tikzstyle{arrow} = [thick,->,>=stealth]
+            
+            % Simple Query (Left Side)
+            \node[human] (user1) at (-4,0) {User};
+            % \node[llm] (llm1) at (-4,-2) {LLM};
+            \node[text width=2cm] at (-1.5,0) {\small "Capital of France?"};
+            \node[above=0.2cm of user1] {\textbf{Simple}};
+            \node[llm] (llm1) at (-4,-2) {LLM};
+            \node[text width=2cm] at (-1.5,-2) {\small "Paris"};
+            \draw[arrow] (user1) -- (llm1) node[midway,right] {\small Direct};
+            
+            % \node[above=0.2cm of user1] {\textbf{Simple}};
+            \pause
+            % Complex Query (Right Side)
+            \node[human] (user2) at (4,0) {User};
+             \node[text width=2cm] at (6.5,0) {\small "Debug this code"};
+            
+            \node[above=0.2cm of user2] {\textbf{Complex}};
+            
+            \draw[arrow, red, dashed] (user2) -- (llm2) 
+            \node[llm, fill=red!20] (llm2) at (4,-2) {LLM};
+            % \node[text width=2cm] at (6.5,0) {\small "Debug this code"};
+            \node[text width=2cm] at (6.5,-2) {\small "???"};
+            % \draw[arrow, red, dashed] (user2) -- (llm2) node[midway,right] {\small Complex};
+            % \node[above=0.2cm of user2] {\textbf{Complex}};
+        \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+
+\begin{frame}{Zero-Shot Performance Analysis}
+    \begin{center}
+        % Performance Bar Chart
+        \begin{tikzpicture}[scale=0.5, node distance=1.1cm]
+            \begin{axis}[
+            xlabel=Task Category,
+             ylabel=Accuracy (\%),
+            symbolic x coords={Simple, Medium, Complex},
+            xtick=data
+            % title=Zero-Shot Performance
+          ]
+            \addplot[ybar,fill=violet] coordinates {
+                (Simple,   90)
+                (Medium,  45)
+                (Complex,   20)
+            };
+        \end{axis}
+
+        \end{tikzpicture}
+    \end{center}
+    
+    \vspace{0.5cm}
+    \begin{block}{Key Limitations}
+        \begin{itemize}
+            \item Inconsistent responses
+            \item Poor complex reasoning
+            \item Limited context understanding
+            \item High variance in results
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+
+
+
+
+
+
+\begin{frame}{When Zero-Shot Fails}
+    \begin{center}
+        \begin{tikzpicture}[scale=1]
+            % Define challenge categories with adjusted sizes and positions
+            \node[circle,draw,fill=red!25,minimum size=2.2mm,align=center] 
+                (math) at (0,1.5) {\textbf{Math Problems}\\\textbf{Difficulty}};
+                \pause
+                \draw[->,thick] (math) -- (logic)
+                node[midway,above] {\textbf{Increases}};
+            \node[circle,draw,fill=blue!25,minimum size=2.2cm,align=center] 
+                (logic) at (5.5,1.5) {\textbf{Logic Puzzles}};
+                \pause
+                \draw[->,thick] (logic) -- (context)
+                node[midway,right] {\textbf{Contributes to}};
+                
+            \node[circle,draw,fill=green!25,minimum size=2.2cm,align=center] 
+                (context) at (2.75,-2) {\textbf{Context-Heavy}\\\textbf{Tasks}};
+            \pause
+            % Connect with arrows, ensuring no overlaps
+            % \draw[->,thick] (math) -- (logic)
+            %     node[midway,above] {\textbf{Increases}};
+            % \draw[->,thick] (logic) -- (context)
+            %     node[midway,right] {\textbf{Contributes to}};
+            \draw[->,thick] (math) -- (context)
+                node[midway,left] {\textbf{Increases}};
+        \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+
+
+
+
+\section{A Better Approach: Few-Shot Prompting}
+
+\begin{frame}{Few-Shot Prompting}
+\begin{center}
+    
+\begin{tikzpicture}[node distance=1.1cm]
+\tiny
+\tikzstyle{question} = [circle, draw=red, fill=red!30, minimum size=5mm, text centered]
+\tikzstyle{answer} = [circle, draw=green, fill=green!30, minimum size=5mm, text centered]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+\tikzstyle{box} = [rectangle, draw, rounded corners, minimum height=5cm, minimum width=4cm]
+
+% Box for examples and input
+\node[box, label=above:Example] (examplebox) at (0,0) {};
+
+% Questions and answers
+\node[question] (q1) at (-1.2, 1.5) {Question};
+\node[answer] (a1) [right of=q1, xshift=1.3cm] {Answer};
+\node[question] (q2) at (-1.2, 0.315) {Question};
+\node[answer] (a2) [right of=q2, xshift=1.3cm] {Answer};
+\node[question] (q3) at (-1.2, -0.8) {Question};
+\node[answer] (a3) [right of=q3, xshift=1.3cm] {Answer};
+
+% Input Question
+\node[question] (inputq) at (0, -1.8) {Question};
+
+% Output Answer
+\node[answer] (outputa) at (5,0) {Answer};
+
+% Arrows for examples
+\draw[arrow] (q1) -- (a1);
+\draw[arrow] (q2) -- (a2);
+\draw[arrow] (q3) -- (a3);
+
+% Arrows for input to output
+\draw[arrow] (examplebox) -- (outputa);
+
+% Labels for sections
+\node at (0, -3) {Input};
+
+\end{tikzpicture}
+\end{center}
+
+\end{frame}
+
+
+\begin{frame}{Few-Shot Prompting: Sentiment Analysis}
+    \begin{center}
+    \begin{tikzpicture}[scale=1.2] % Increase scaling for overall size
+        % Style for the rectangle
+        \tikzstyle{our_prompt} = [rectangle, draw, fill=red!20, 
+            text width=7cm, % Increased text width
+            rounded corners, minimum height=3em]
+        \small % Adjust font size to be slightly larger
+        
+        \node[our_prompt] {
+                \textbf{Example 1:}\\
+                Input: "I love this movie! It’s amazing."\\
+                Output: Positive\\
+                \vspace{4mm}
+                \textbf{Example 2:}\\
+                Input: "The service was terrible, and the food was cold."\\
+                Output: Negative\\
+                \vspace{4mm}                
+                \textbf{Example 3:}\\
+                Input: "It’s just okay. Nothing special."\\
+                Output: Neutral\\
+                \vspace{4mm}
+                \textbf{Question:} "The product exceeded my expectations!"
+        };
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+
+\begin{frame}{Comparison between methods}
+    \begin{center}
+        
+    \begin{tikzpicture}
+    \begin{axis}[
+        xlabel={Parameters in LM (Billions)},
+        ylabel={Accuracy},
+        xlabel style={font=\small}, 
+        ylabel style={font=\small},
+        xmin=0.1, xmax=175,
+        ymin=50, ymax=95,
+        xmode=log,
+        log basis x={2.718},
+        xtick={0.1, 0.4, 0.8, 2.6, 6, 13, 175},
+        xticklabels={0.1B, 0.4B, 0.8B, 2.6B, 6B, 13B, 175B},
+        ytick={50, 60, 70, 80, 90},
+        tick label style={font=\tiny},
+        legend pos=south east,
+        grid=both,
+        legend style={draw=none, font=\tiny},
+    ]
+
+    % Random Guessing line
+    \addplot[domain=0.1:175, samples=2, dashed, thick, gray] {50};
+    \addlegendentry{Random Guessing}
+
+    % Fine-tuned SOTA line
+    \addplot[domain=0.1:175, samples=2, dashed, thick, gray!70] {75};
+    \addlegendentry{Fine-tuned SOTA}
+
+    % Human line
+    \addplot[domain=0.1:175, samples=2, dashed, thick, gray!50] {90};
+    \addlegendentry{Human}
+
+    % Zero-shot data
+    \addplot[color=blue, mark=o, thick] coordinates {
+        (0.1, 58) (0.4, 65) (0.8, 68) (2.6, 72) (6, 75) (13, 78) (175, 80)
+    };
+    \addlegendentry{Zero-Shot}
+
+
+    % Few-shot (K=50) data
+    \addplot[color=orange, mark=square*, thick] coordinates {
+        (0.1, 60) (0.4, 68) (0.8, 71) (2.6, 75) (6, 77) (13, 80) (175, 82)
+    };
+    \addlegendentry{Few-Shot (K=50)}
+
+    \end{axis}
+\end{tikzpicture}
+    \end{center}
+\end{frame}
+\section{Chain-of-Thought Process: The Essence}
+\begin{frame}{Chain-of-Thought Process}
+\begin{tcolorbox}[colback=green!5, colframe=green!40!black, 
+    title={\textbf{Chain-of-Thought Prompting} (CoT) enhances large language models (LLMs) by:
+    }]  % Add title with author
+     \begin{itemize}
+        \item Encouraging step-by-step reasoning.
+        
+        \item Breaking down complex tasks into manageable steps.
+        
+        \item Leading to more accurate and interpretable results.
+        \end{itemize}
+    \end{tcolorbox}
+
+    \pause
+    \textbf{Simple Approach:}
+    Append \textit{"Think step by step"} at the end of a prompt to force the LLM to perform CoT reasoning.
+\end{frame}
+
+
+% TikZ Diagram: CoT Process
+\begin{frame}{Chain-of-Thought Process: Visualization}
+    \begin{center}
+        \begin{tikzpicture}[node distance=1.5cm, align=center, scale=0.9, every node/.style={scale=0.9}]
+            % Nodes
+            \node[rectangle, draw, rounded corners, fill=blue!20, minimum height=1cm] (prompt) {Input Prompt\\\textit{"Think step by step"}};
+            \pause
+             \draw[->, thick] (prompt) -- (step1);
+            \node[rectangle, draw, rounded corners, fill=red!20, below of=prompt] (step1) {Step 1: Decompose the problem};
+            \pause
+            \draw[->, thick] (step1) -- (step2);
+            \node[rectangle, draw, rounded corners, fill=yellow!20, below of=step1] (step2) {Step 2: Solve each subtask};
+            \pause
+              \draw[->, thick] (step2) -- (step3);
+            \node[rectangle, draw, rounded corners, fill=green!20, below of=step2] (step3) {Step 3: Aggregate results};
+            \pause
+             \draw[->, thick] (step3) -- (output);
+            \node[rectangle, draw, rounded corners, fill=blue!30, below of=step3] (output) {Final Answer};
+
+            % Arrows
+            % \draw[->, thick] (prompt) -- (step1);
+            % \draw[->, thick] (step1) -- (step2);
+            % \draw[->, thick] (step2) -- (step3);
+            % \draw[->, thick] (step3) -- (output);
+        \end{tikzpicture}
+    \end{center}
+    \textbf{Key Insight:} "Think step by step" structures the LLM's thought process to ensure logical coherence and accuracy.
+\end{frame}
+
+
+\section{Chain of Thought Prompting : Motivation}
+\begin{frame}
+\frametitle{Chain of Thought Prompting : Motivation}
+\vspace{0}
+\begin{itemize}
+    \item<1-> \textbf{Problem} Three friends (Alice, Bob, and Charlie) split the cost of a dinner equally. The total bill is \$120. However, Alice forgot her wallet, so Bob and Charlie decide to cover her share. Later, Alice pays Bob and Charlie back \$20. How much did each person effectively end up paying?
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Chain of Thought Prompting : Motivation}
+\vspace{0}
+\begin{itemize}
+    \item<1-> \textbf{Problem} Three friends (Alice, Bob, and Charlie) split the cost of a dinner equally. The total bill is \$120. However, Alice forgot her wallet, so Bob and Charlie decide to cover her share. Later, Alice pays Bob and Charlie back \$20. How much did each person effectively end up paying?
+    \item<2-> \textbf{Solution:} Alice paid \textbf{\$20}, Bob paid \textbf{\$50}, Charlie paid \textbf{\$50}.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Solution 1: Zero Shot}
+    \begin{itemize}
+        \small
+        \item<1-> \textbf{Problem} Three friends (Alice, Bob, and Charlie) split the cost of a dinner equally. The total bill is \$120. However, Alice forgot her wallet, so Bob and Charlie decide to cover her share. Later, Alice pays Bob and Charlie back \$20. How much did each person effectively end up paying?
+    \end{itemize}
+    \begin{center}
+        \includegraphics[scale=.3]{zero_shot.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Solution 2: Few Shot}
+    \begin{center}
+        \begin{tikzpicture}[node distance=1.5cm]
+    % Define styles
+    \tikzstyle{prompt} = [rectangle, draw, fill=orange!20, 
+                text width=3cm, rounded corners, minimum height=2em]
+    \tikzstyle{llm} = [rectangle, draw, fill=blue!20, 
+                text width=1cm, text centered, rounded corners, minimum height=2em]
+    \tikzstyle{our_prompt} = [rectangle, draw, fill=red!20, 
+                text width=3cm, rounded corners, minimum height=2em]
+    \tikzstyle{arrow} = [thick,->,>=stealth]
+    \tiny
+
+    % Nodes
+    \node[prompt] (prompt1) {
+        Two roommates shared the cost of a \$50 internet bill. Alex paid the entire amount upfront, and Jordan repaid Alex \$15 later. How much did each person effectively pay?\\
+        \textbf{Solution:} Alex: \$35, Jordan: \$15.};
+    \node[prompt, below=0.1cm of prompt1] (prompt2) {
+        Four coworkers split the cost of a \$200 gift. Sarah paid the entire amount upfront, and the others repaid her \$50 each later. How much did each person effectively pay?\\
+        \textbf{Solution:} Sarah paid \$50, Everyone else paid \$50};
+    \node[prompt, below=0.1cm of prompt2] (prompt3) {
+        Two roommates shared the cost of a \$100 internet bill. \\
+        Alice paid the entire amount upfront, and Jordan repaid Alice \$15 later. How much did each person effectively pay?\\
+        \textbf{Solution:} Alice paid \$85, Jordan paid \$15.};
+
+
+    % LLM node
+    \node[llm, right=1cm of prompt2] (llm) {LLM};
+
+    % Our prompt node
+    \node[our_prompt, right=1cm of llm] (prompt4) {
+        Three friends split the cost of a \$120 dinner equally. Alice forgot her wallet, Bob and Charlie covered her share, and Alice later repaid \$20 to them. How much did each person effectively pay?\\
+        \textbf{Solution:} Alice paid \$100, Bob paid \$10, and Charlie paid \$10.};
+
+    % Arrows
+    \draw[->] (prompt1) -- (llm) node[midway, sloped, above] {Context};
+    \draw[->] (prompt2) -- (llm);
+    \draw[->] (prompt3) -- (llm) node[midway, sloped, above] {Context};
+    \draw[->] (llm) -- (prompt4);
+\end{tikzpicture}
+
+    \end{center}
+\end{frame}
+\begin{frame}{Solution 2: Few Shot (Hazard)}
+    \begin{center}
+        \begin{tikzpicture}[node distance=1.5cm]
+    % Define styles
+            
+            \tikzstyle{prompt} = [rectangle, draw, fill=orange!20, 
+                        text width=3.1cm, rounded corners, minimum height=2em]
+            \tikzstyle{llm} = [rectangle, draw, fill=blue!20, 
+                        text width=1cm, text centered, rounded corners, minimum height=2em]
+            \tikzstyle{our_prompt} = [rectangle, draw, fill=red!20, 
+                        text width=4cm, rounded corners, minimum height=2em]
+            \tikzstyle{explain} = [rectangle, fill=yellow!100, 
+                        text width=6cm, rounded corners, minimum height=4em]
+            \tikzstyle{arrow} = [thick,->,>=stealth]
+            \tiny
+            
+            \draw[draw=white, fill=violet!20, rounded corners] (0, 0) rectangle (3.5,6.75);
+            
+            % Nodes
+            \node[prompt] at (1.75,5.5) (prompt1) {
+                Two roommates shared the cost of a \$50 internet bill. Alex paid the entire amount upfront, and Jordan repaid Alex \$15 later. How much did each person effectively pay?\\
+                \textbf{Solution:} Alex: \$35, Jordan: \$15.};
+            \node[prompt, below=0.1cm of prompt1] (prompt2) {
+                Four coworkers split the cost of a \$200 gift. Sarah paid the entire amount upfront, and the others repaid her \$50 each later. How much did each person effectively pay?\\
+                \textbf{Solution:} Sarah paid \$50, Everyone else paid \$50};
+            \node[prompt, below=0.1cm of prompt2] (prompt3) {
+                Two roommates shared the cost of a \$100 internet bill. Alice paid the entire amount upfront, and Jordan repaid Alice \$15 later. How much did each person effectively pay?\\
+                \textbf{Solution:} Alice paid \$85, Jordan paid \$15.};
+            % LLM node
+            \node[llm, right=1cm of prompt2] (llm) {LLM};
+
+            
+            % Our prompt node
+            \node[our_prompt, right=1cm of llm] (prompt4) {
+                Three friends split the cost of a \$120 dinner equally. Alice forgot her wallet, Bob and Charlie covered her share, and Alice later repaid \$20 to them. How much did each person effectively pay?\\
+                \textbf{Solution:} Alice paid \$100, Bob paid \$10, and Charlie paid \$10.};
+            
+            % Arrows
+            \draw[->] (prompt1) -- (llm) node[midway, sloped, above] {Context};
+            \draw[->] (prompt2) -- (llm);
+            \draw[->] (prompt3) -- (llm) node[midway, sloped, above] {Context};
+            \draw[->] (llm) -- (prompt4); 
+            \node[explain] at (7.75, 5.5) {
+            \small
+            \textbf{Potential Risk:} \\ 
+            \vspace{0.1cm}
+            Mix context with problem statement}
+            \pause
+            \draw[draw=blue, thick, rounded corners] (3.1, 1.9) rectangle (0.15,1.4);
+            \pause
+            \draw[draw=blue, thick, rounded corners] (10, 4) rectangle (7.5,3.7);
+            \pause
+            \node[explain] at (7.75, 1.5) {
+            \small
+            LLM skips over some problem statement and uses the context instead}
+            
+        \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Solution 3: Chain-of-Thought Prompting(CoT)}
+    \begin{tcolorbox}[colback=green!5, colframe=green!40!black, 
+    title={
+    Chain of Thought \\
+    \tiny
+    Ref: Chain of Thought Prompting Elicits Reasoning in Large Language Models \cite{brown2022training}
+    }]  % Add title with author
+        \begin{itemize}
+            \item<1-> A Chain-of-Thought Prompting(CoT) is a series of intermediate natural language reasoning steps that lead to the final output.
+        \end{itemize}
+    \end{tcolorbox}
+    \pause
+    
+    \begin{tikzpicture}[node distance=1.5cm]
+        \tikzstyle{explain} = [rectangle, fill=yellow!100, 
+                        text width=11.3cm, rounded corners, minimum height=4em]
+        \node[explain]{A simple approach to force LLM to go through CoT is to append \textbf{"think step by step"} at the end of prompt \cite{promptingguide}}
+    \end{tikzpicture}
+\end{frame}
+\begin{frame}{Variation of CoT}
+\begin{center}
+    
+\begin{tikzpicture}[level distance=20mm, sibling distance=30mm,
+      edge from parent path=
+    {(\tikzparentnode.south) .. controls +(0,-1) and +(0,1)
+                               .. (\tikzchildnode.north)}]
+      \node {CoT}
+        child {node {Zero-shot-CoT}}
+        child {node {Few-shot-CoT}}
+        child {node {AutoCoT}};
+\end{tikzpicture}    
+\end{center}
+\end{frame}
+
+\begin{frame}{Solution 3: Chain-of-Thought Prompting(CoT)}
+    % \begin{center}
+        \begin{tikzpicture}[node distance=1.5cm]
+            \tikzstyle{our_prompt} = [rectangle, draw, fill=red!20, 
+                text width=4cm, rounded corners, minimum height=2em]
+            \tikzstyle{steps} = [rectangle, draw, fill=orange!20, 
+                text width=3.1cm, rounded corners, minimum height=2em]
+            \tikzstyle{explain} = [rectangle, fill=yellow!100, 
+                        text width=3cm, rounded corners, minimum height=4em]
+            \tiny
+            \draw[draw=white, rounded corners] (0, 0) rectangle (3.5,6.75);
+            \node[our_prompt] at (6, 9) (prompt1) {
+            Three friends split the cost of a \$120 dinner equally. Alice forgot her wallet, Bob and Charlie covered her share, and Alice later repaid \$20 to them. How much did each person effectively pay? \textbf{Think Step by Step}} 
+            \pause
+            \node[steps, below=0.1cm of prompt1](step1){
+             Three friends decide to split it equally.each person should pay \$40
+            }
+            \draw[->] (prompt1) -- (step1); 
+            \pause
+            \node[steps, below=0.1cm of step1](step2){
+             Alice forgot her wallet. So initially:\\
+             Bob paid: \$40 + \$20 = \$60 \\
+             Charlie paid: \$40 + \$20 = \$60 \\
+             Alice paid: \$0
+            }
+            \draw[->] (step1) -- (step2); 
+            \pause
+            \node[steps, below=0.1cm of step2](step3){
+            Alice later repays \$20 to Bob and Charlie.\\
+            Bob receives: \$10 \\
+            Charlie receives: \$10
+            }
+            \draw[->] (step2) -- (step3); 
+            \pause
+            \node[our_prompt, below=0.1cm of step3](step4){
+            So, the effective payments are: \\
+            Alice : \$20\\
+            Bob : \$50\\
+            Charlie: \$50
+            }
+
+            \draw[->] (step3) -- (step4); 
+            \pause
+            \node[explain] at (10, 4.2) {
+            \small
+            We got the correct answer finally!!}
+    \end{tikzpicture}
+    % \end{center}
+\end{frame}
+\begin{frame}{Closing Question(?)}
+    \begin{center}
+        \begin{tikzpicture}
+        \tikzstyle{explain} = [rectangle, fill=yellow!100, 
+                        text width=8.5cm, rounded corners, minimum height=4em]
+            \node[explain]{
+            \Large
+            Can CoT make LLMs solve any problem?
+            }
+        \end{tikzpicture}
+    \end{center}
+    
+\end{frame}
+\begin{frame}{CoT on various LLM Models}
+    \begin{tikzpicture}
+    % \begin{center}
+        \small
+        \tikzstyle{explain} = [rectangle, fill=green!10, 
+                        text width=12.5cm, rounded corners, minimum height=2em]
+        \node [anchor=south west](image) at (0,0) {
+		\includegraphics[width=0.8\linewidth]{CoT_models.png}
+	};
+        \node[explain] at (6.5, 5.5) {
+        CoT performance depends on the nature and capabilities of the LLM}
+    % \end{center}
+    \end{tikzpicture}
+\end{frame}
+
+\bibliographystyle{ieeetr}
+\bibliography{ieeetrbib} 
+\end{document}

@@ -1,0 +1,147 @@
+\documentclass[preprint,11pt]{elsarticle}
+\usepackage[margin=2.5cm]{geometry}
+% \documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{multirow} 
+\usepackage{array}     
+\usepackage{booktabs} 
+\usepackage{geometry}
+\usepackage{placeins}
+\usepackage[numbers]{natbib}
+\usepackage{fancyhdr}
+\usepackage[symbol]{footmisc}
+% \usepackage[linesnumbered, ruled, vlined]{algorithm2e} 
+
+\geometry{ margin=1in}
+\usepackage{titlesec}
+\titleformat{\subsection}[runin]
+    {\normalfont}
+    {\thesubsection}{1em}{}
+% \renewcommand{\abstractname}{\centering \textbf{Abstract}}
+
+% \title{Streaming algorithms for the missing item finding problem}
+% \author{Manuel Stoeckl*}
+\pagestyle{fancy}
+\fancyhf{} % Clear all header and footer fields
+\fancyfoot[C]{\thepage}
+\fancyfoot[R]{ \tiny{
+\textbf{Copyright \copyright\ 2023 by SIAM \\ Unauthorized reproduction of this article is prohibited}
+}}
+
+\begin{document}
+
+\begin{frontmatter}
+\title{Streaming algorithms for the missing item finding problem}
+\author{Manuel Stoeckl*}
+
+\begin{abstract}
+\par Many problems on data streams have been studied at two extremes of difficulty: either allowing randomized
+algorithms, in the static setting (where they should err with bounded probability on the worst case stream);
+or when only deterministic and infallible algorithms are required. Some recent works have considered the
+adversarial setting, in which a randomized streaming algorithm must succeed even on data streams provided
+by an adaptive adversary that can see the intermediate outputs of the algorithm.
+
+In order to better understand the differences between these models, we study a streaming task called
+``Missing Item Finding''. In this problem, for $r < n$, one is given a data stream $a_1, \dots, a_r$ of elements in $[n]$, (possibly with repetitions), and must output some $x \in [n]$ which does not equal any of the $a_i$. We prove that, for $r = n^{\Theta(1)}$ and $\delta = 1/\text{poly}(n)$, the space required for randomized algorithms that solve this problem in the static setting with error $\delta$ is $\Theta(\text{polylog}(n))$; for algorithms in the adversarial setting with error $\delta$, $\Theta((1 + r^2/n)\text{polylog}(n))$; and for deterministic algorithms, $\Theta(r/\text{polylog}(n))$. Because our adversarially robust algorithm relies on free access to a string of $O(r \log n)$ random bits, we investigate a “random start” model of streaming algorithms where all random bits used are included in the space cost. Here we find a conditional
+lower bound on the space usage, which depends on the space that would be needed for a pseudo-deterministic
+algorithm to solve the problem. We also prove an $\Omega(r/\text{polylog}(n))$ lower bound for the space needed by a streaming algorithm with
+$< 1/2^{\text{polylog}(n))}$ 
+error against “white-box” adversaries that can see the internal state
+of the algorithm, but not predict its future random decisions.}
+
+\end{abstract}
+\end{frontmatter}
+
+\section{Introduction}
+\noindent A streaming algorithm processes a long sequence of input data while using minimal memory and maintaining a low probability of incorrect output. In adversarial settings, the algorithm's outputs may influence future input streams, requiring it to have a bounded probability of failure, even against adversaries observing past outputs. Randomized algorithms are often used to handle this, with methods like "sketch-switching" ensuring robustness by preventing adversaries from learning critical random decisions. Recent models, such as the white-box and pseudo-deterministic models, further strengthen robustness by requiring the algorithm to handle adversaries with access to internal states. The Missing Item Finding (MIF) problem highlights the varying space complexities of algorithms under different robustness models, presenting challenges for space-efficient, adversarially robust algorithms.
+
+\subsection{\textbf{Our results and contributions}} \;Our results – a series of upper and lower bounds for space complexities
+of MIF$(n, r)$ in various different models are given in Table~\ref{tab:Table_1}. For a more precise \space description of the models and of
+what guarantee exactly $\delta$ is associated with in each case, see Section~\ref{sec:Preliminaries}.\\
+
+\begin{table}[Ht]
+
+\caption{   Table summarizing the upper and lower bounds on the space complexity of algorithms for MIF$(n, r)$ in
+various models. $\delta$ is the worst case error – see Section~\ref{sec:Preliminaries} for what this means in the different models. $\star$: Unlike
+the other models, the complexity bounds for the zero error case are defined using of the \textit{expected} algorithm space usage, not the worst-case space usage.\\}
+  \label{tab:Table_1}
+\begin{tabular}{|p{2.4cm}|p{5.3cm}|p{5.5cm}|p{3,1cm}|}
+\hline
+\text{Model} & \text{Lower bound} & \text{Upper bound} & \text{Source} \\ \hline
+Classical & 
+$\Omega( \frac{\sqrt{\log(1/\delta)}}{\log(n)} + \frac{\log(1/\delta)}{(\log n)(1 + \log(n/r))})$ if $\delta \geq 1/n^r$ & 
+$\min(r, \frac{\log(1/\delta)}{\log(n/r)})$ & Thm 4.1, Thm 4.2 \\ \hline
+
+Adv. Robust & 
+$\Omega( \frac{r^2}{n} + \log(1-\delta) )$ & 
+$O(\min(r, \left(1 + \frac{r^2}{n} + \ln \frac{1}{\delta} \right) \cdot \log r))$ & Thm 5.1, Thm 5.2 \\ \hline
+
+Zero error $\star$ & 
+$\Omega( \frac{r^2}{n})$ & 
+$O(\min(r, \left(1 + \frac{r^2}{n}\right) \log r))$ & Thm 6.1, Thm 6.2 \\ \hline
+
+Deterministic & 
+$\Omega(\sqrt{r} + \frac{r}{1 + \log(n/r)})$ & 
+$O(\sqrt{r \log r} + \frac{r \log r}{\log n} )$ & Thm 7.1, Thm 7.2 \\ \hline
+
+White box & 
+$\Omega(r/(\log n)^4)$ if $\delta\leq1/n^{ O(\log n)}$ & (see deterministic) & Thm 8.1 \\ \hline
+
+Random start & 
+$\Omega\left(\sqrt{r}/\text{polylog}\; n} \right)$, assuming Pseudo-deterministic algs require $\Omega(\sqrt{r}/\text{polylog}\; n)$ bits & (see deterministic) & Thm 9.1 \\ \hline
+\end{tabular}
+
+\end{table}
+\FloatBarrier % Ensure that content following the table appears as expected
+
+\noindent \par We shall highlight some of the more novel results in what follows:
+
+\begin{itemize}
+    \item Our adversarially robust algorithm for MIF$(n, r)$ uses its oracle-type access to random bits to keep track of a list \(L\) of outputs that it could give. At each point in time, Algorithm 5.1 outputs the first element of \(L\) which is still available. An adversary can choose to make the algorithm move to the next list element, but it cannot reliably provide an element from \(L\) that it has not yet seen. For the algorithm, switching to the next list element is easy – it just increments a counter – but keeping track of future intersections between \(L\) and the stream requires that it record each intersecting element; fortunately, even with an adversary there will not be too many such intersections.
+
+    \item Our deterministic algorithm for MIF$(n, r)$ uses the (missing-) pigeonhole principle multiple times, and stays within a factor \(\log r\) of the space lower bound. Algorithm 7.1 proceeds in several stages; in each stage, it considers a partition of the input space into a number of different parts, and maintains a bit vector keeping track of which part contains an element from the stream that arrived in the current stage. When there is exactly one part left, the algorithm remembers that part, discards the bit vector, and moves on to the next stage and a new partition of the input space. With suitably chosen partitions, the intersection of all the remembered parts from the different stages will be nonempty and disjoint from each element of the stream. The algorithm then reports an element from this intersection.
+
+    \item Our white-box lower bound proof establishes an adversary that samples its next batch of inputs using a distribution \(\nu\) over \([n]\) which is chosen so that the algorithm will also produce outputs distributed according to \(\nu\). This is done using recursive applications of Brouwer’s fixed point theorem: for example, at the base level, we can use it because the map from the distribution on \([n]\) out of which the remaining input elements are sampled, to the distribution of the final algorithm output, is a continuous map from the space of distributions on \([n]\) to itself. Note that if \(\nu\) picks some element with probability \(\geq 2/3\), then the algorithm will also output that element with probability \(\geq 2/3\), leading to a \(\geq 1/3\) chance that the algorithm incorrectly emits an output that it received in the stream. We then show that, if a white-box algorithm using less space than our lower bound exists, then said algorithm will fail with \(\geq 1/2^{O((\log n)^2)}\) probability. This follows by an inductive argument which shows that, at any point in the stream, either the algorithm will make a mistake with significant probability, or there is a large enough chance that the next distribution which the adversary picks will be more "concentrated" than before, as measured by an \(\ell_p\) norm for a value of \(p\) slightly larger than 1. As distributions cannot be infinitely "concentrated", it follows that the algorithm will eventually make a mistake with some low probability.
+
+    \item Our conditional lower bound proof for the "random start" model, relies on the observation that at a given point in the stream, either the adversary is able to provide an input where it learns a lot about the initial random bits of the algorithm, or the algorithm, because it reveals very little about its internal randomness, also must consistently produce the same output at some point, in response to the same input. We can use this behavior to construct a pseudo-deterministic algorithm which works on a shorter input stream.
+\end{itemize}
+
+The rest of this paper is organized as follows. Related work is described in Section~\ref{sec:related_work}. Detailed descriptions of the models for streaming algorithms are given in Section~\ref{sec:Preliminaries}. Sections 4 through 9 contain the main results of this paper, organized according to the rows of Table~\ref{tab:Table_1}; they can be read in any order.
+\section{Related work}
+\label{sec:related_work}
+
+\noindent The Missing Item Finding problem appears to have been first studied by \cite{}. While they primarily consider the problem of finding a duplicate element in a stream of $m > n$ elements chosen from $[n]$, most of their results also apply to MIF$(n, n - 1)$. For example, their multi-pass duplicate finding algorithms can easily be translated to multiple pass algorithms to find a missing element. Their main results also hold: they find a deterministic streaming algorithm for MIF$(n, n - 1)$ using $O(\log n)$ bits of space must make $\Omega(\log n / \log \log n)$ passes over the stream, and claim that a single-pass deterministic algorithm for MIF$(n, n - 1)$ requires at least $2n - 1$ states.\footnote{As Algorithm 3.1 uses exactly $2n - 1$ states for MIF$(n, n - 1)$, the value $2n - 1$ may be a typo.}
+
+A variation on the Missing Item Finding problem, that forbids repeated elements in the input stream, was briefly studied in the first section of \cite{}. The paper mentions that for any $k \geq 1$, on a stream encoding a subset of $[n]$ of size $n - k$, it is possible to recover the remaining $k$ elements with a sketch of size $O(k \log n)$. The paper \cite{6} also briefly mentions a variant of Missing Item Finding to illustrate an exponential gap between space usage for regular randomized and adversarially robust streaming algorithms. For the problem where the stream can list any strict subset $S$ of $[n]$, and one must recover a single element not in $S$, they observe that there is a randomized algorithm which uses an $L_0$-sampling sketch to solve the problem in $O((\log n)^2)$ space; but any adversarially robust algorithm that succeeds with high probability needs $\Omega(n)$ bits.
+
+If we were to extend the Missing Item Finding problem to turnstile streams, then we would end up with something opposite to the ''support-finding'' streaming problem. In the support-finding problem, the algorithm is given a turnstile stream of updates to a vector $x \in \mathbb{Z}^{[n]}$; on querying the algorithm, it must return any index $i \in [n]$ where $x_i \neq 0$. \cite{16} find that this problem -- and the harder $L_0$ sampling problem, where one must find a uniformly random element of the support of $x$ -- have a space lower bound of $\Omega \left( \min \left( n,\log\frac{1}{\delta}( \log\frac{n}{\log(1/\delta})^{2} \right) \right)$.This is close to \cite{14}'s $L_0$ sampling algorithm which uses $O(\log(1/\delta) (\log n)^2)$ bits of space.
+
+The paper \cite{} studies a two-player game that is similar to Missing Item Finding. Here there are two players, a "Dealer" and a "Guesser": for each of $n$ turns, the players simultaneously do the following: the Dealer chooses a number from $[n]$ that it has not picked so far, and the Guesser guesses a number in $[n]$. The goal of the Guesser is to maximize expected score, the number of times their number matches the Dealer's choice; the Dealer tries to minimize the score. The paper proves upper and lower bounds on the expected score, for a number of scenarios. Notably, a Guesser that is limited to remember only $m$ bits of information can do much better against a static Dealer (that chooses a hard ordering of numbers at the start of the game) than against an adaptive Dealer (that may choose the next number depending on the guesses made by the Guesser). For example, $m = O((\log n)^{2})$ suffices for an expected score of $\Omega(\log n)$ against a static Dealer, but there exists an adaptive Dealer which limits any Guesser's expected score to $(1 + o(1)) \log m + O(\log \log n)$.The objectives of the Guesser and Dealer are similar to those of the algorithm and adversary in Missing Item Finding: the Guesser tries to avoid, if possible, guessing any value that the Dealer has revealed before; while the Dealer tries to ensure the Guesser chooses a number that the Dealer has already dealt before. However, unlike Missing Item Finding, the Dealer-Guesser game requires that numbers dealt never be repeated and that all numbers be used, which makes it much easier to identify a number that will be dealt in the future.
+
+In the Mirror Game of \cite{8}, there are two players, Alice and Bob, who alternately declare numbers from the set $[2n]$. The players lose if they declare a number that has been declared before. Since Alice goes first, even if Bob can only remember $O(\log n)$ bits about the history of the game, Bob still has a simple strategy that will not lose. On the other hand, \cite{8} prove that in order for Alice to guarantee a draw against Bob, they require $\Omega(n)$ bits of memory. If a low probability of error is acceptable, \cite{7} provide a randomized strategy for Alice with $O((\log n)^3)$ bits of memory that draws with high probability – but this requires oracle access to a large number of random bits, or cryptographic assumptions. \cite{7} and \cite{} ask whether there is a strategy using $O(\text{polylog}\; n)$ bits of memory and randomness. (Again, the objective of Alice in this game is quite similar to that of the algorithm in Missing Item Finding – but numbers are never repeated, and all numbers in $[2n]$ are used by the end of the game.)
+
+The problem of constructing an adversarially resilient Bloom filter is addressed by \cite{}. Here one seeks an "approximate set membership" data structure, which is initialized on a set $S$ of size $n$, and thereafter answers queries of the form "is $x \in S$" with false positive error probability $\epsilon$. An implementation of this structure is adversarially resilient if the false positive probability of the last element in the sequence is still $\leq \epsilon$ when the adversary chooses the sets $S$, and adaptively chooses the sequence of $t$ elements to query. In addition to lower and upper bound results conditional on the existence of one-way functions, \cite{} find a construction for an adversarially resilient bloom filter using $O(n \log(1/\epsilon) + t)$ bits of memory.
+
+There are many papers on the topic of adversarially robust streaming. Among them, we mention \cite{11}, who prove that linear sketches on turnstile streams are not, in general, robust against adversaries. \cite{5} find that algorithms based on finding a representative random sample of the elements in a stream may need only slight modification to work with adaptive adversaries; \cite{4} establish general methods to convert streaming algorithms with real valued output that are not robust against adversaries to ones which are, in exchange for an increase in space usage. \cite{12} improve on the space tradeoff of this result by using differential privacy. \cite{} improve the space/approximation factor tradeoffs for adversarially robust algorithms on tasks like $F_p$ estimation.
+
+The thread of finding separations between the space needed for classical streaming and for adversarially robust streaming has been pursued by \cite{15}, who construct a problem whose classical and adversarially robust space complexities are exponentially separated. \cite{6} mention that this also holds for the variant of Missing Item Finding mentioned above and prove a separation for the adversarially robust space complexity of graph coloring on insertion streams.
+
+Pseudo-deterministic streaming algorithms were first studied by \cite{9}; the paper finds a separation between the classical and pseudo-deterministic memory needed for the task of finding a nonzero entry of a vector given by turnstile updates from a stream, among other problems. While it is not a streaming task, the Find1 query problem – in which one is given a bit vector $x$ with $\geq 1/2$ density of ones, and must find an index $i$ where $x_i = 1$ by querying coordinates – has been found to require significantly more queries in the pseudo-deterministic case than in the general randomized case \cite{10}.
+
+Streaming algorithms robust against white box adversaries were considered by \cite{1}; they rule out efficient white-box adversarially robust algorithms for tasks like $F_p$ moment estimation, while finding algorithms for heavy-hitters-type problems.They also show how to reduce white-box adversarially robust algorithms to deterministic 2-party communication protocols, where lower bounds may be easier to prove.\footnote{Unfortunately, for Missing Item Finding, the natural 2-party communication game is AVOID$(n, r/2, r/2)$, whose deterministiccommunication lower bound is almost the same as the randomized lower bound. See Section 3.2. In contrast, our deterministic andwhite box lower bounds both use $ O(log n)$ players$/$adaptive steps.}
+
+The Missing Item Finding problem has connections to graph streaming problems. Just as the $L_0$-sampling problem has been used by streaming algorithms that find a structure in a graph, behaviors like those of the Missing Item Finding problem appear in algorithms that look for a structure which is not in a graph. Specifically, the graph coloring problem is equivalent to finding a small collection of cliques which cover all vertices but do not include any edge in the graph. \cite{3} proved that general randomized streaming algorithms can $\Delta + 1$ color a graph in $\tilde{O}(n)$ space, where $n$ is the number of vertices. \cite{6} showed that adversarially robust streaming algorithms in $\tilde{O}(n)$ space must use at least $\Delta^2$ colors for a graph of maximum degree $\Delta$; and \cite{2} proved that deterministic streaming algorithms using $\tilde{O}(n)$ space must use $\exp(\Delta^{\Omega(1)})$ colors. The papers \cite{6} and \cite{2} are noteworthy in particular because their lower bound proofs use essentially the same arguments as this paper’s lower bound proofs for Missing Item Finding. (In fact, our proof of Theorem 5.1 was inspired by the \cite{6}'s proof, while Theorem 7.1 was independently developed.) Because of this, we suspect that this paper’s white-box lower bound will have an analogue for graph coloring.
+
+\section{Preliminaries}
+\label{sec:Preliminaries}
+\textbf{Notation} In this paper, following standard convention, $[n]$ is the set $\{1, 2, \dots, n\}$, and $\binom{X}{k}$ is shorthand for the set of all subsets of $X$ of size $k$. For a finite set $Y$, we let $\Delta Y$ be the set of all probability distributions over $Y$. For $\pi$ a probability distribution over $Y$, we write $\alpha \sim \pi^k$ to mean that $\alpha \in Y^k$ and each coordinate of $\alpha$ is chosen independently at random according to $\pi$. For some $x \in Y$, the distribution $\mathbf{1}_y$ is value $1$ on $y$ and value $0$ otherwise.
+
+\pagebreak
+\bibliographystyle{ieeetr}
+\bibliography{ieeetr}
+\end{document}
+

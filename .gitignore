@@ -1,0 +1,25 @@
+# LaTeX Auxiliary Files
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.bbl
+*.blg
+*.xml
+*-blx.bib
+*.bcf
+*.nav
+*.snm
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.pdfsync
+
+# OS/IDE Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
