@@ -17,7 +17,7 @@ This repository contains the assignments and presentations completed as part of 
   * [📄 Source Code](./Presentation/Presentation/main.tex)
 
 * **Report**
-  * Topic: *Presentation Accompanying Report*
+  * Topic: *Chain of Thought Prompting*
   * [📕 Compiled Report](./Presentation/Report.pdf)
 
 ---
